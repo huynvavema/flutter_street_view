@@ -73,6 +73,25 @@ object Convert {
         return arguments
     }
 
+    fun streetViewPanoramaChangeToJson(
+        location: StreetViewPanoramaLocation?,
+        lastMoveToPos: LatLng?,
+        lastMoveToPanoId: String?
+    ): MutableMap<String, Any> {
+        return location?.let {
+            streetViewPanoramaLocationToJson(it)
+        } ?: mutableMapOf<String, Any>().apply {
+            val errorMsg = if (lastMoveToPos != null) {
+                "Oops..., no valid panorama found with position:${lastMoveToPos.latitude}, ${lastMoveToPos.longitude}, try to change `position`, `radius` or `source`."
+            } else if (lastMoveToPanoId != null) {
+                "Oops..., no valid panorama found with panoId:$lastMoveToPanoId, try to change `panoId`."
+            } else {
+                "Oops..., no valid panorama found."
+            }
+            put("error", errorMsg)
+        }
+    }
+
     fun streetViewPanoramaOrientationToJson(streetViewPanoramaOrientation: StreetViewPanoramaOrientation): MutableMap<String, Any> {
         val arguments: MutableMap<String, Any> = HashMap(2)
         arguments["bearing"] = streetViewPanoramaOrientation.bearing

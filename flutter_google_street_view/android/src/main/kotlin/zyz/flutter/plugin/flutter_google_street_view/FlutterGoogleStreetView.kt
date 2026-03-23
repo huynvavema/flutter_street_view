@@ -607,14 +607,15 @@ class FlutterGoogleStreetView(
         streetView?.onStop()
     }
 
-    override fun onStreetViewPanoramaCameraChange(camera: StreetViewPanoramaCamera) {
+    override fun onStreetViewPanoramaCameraChange(camera: StreetViewPanoramaCamera?) {
+        camera ?: return
         methodChannel.invokeMethod(
             "camera#onChange",
             Convert.streetViewPanoramaCameraToJson(camera)
         )
     }
 
-    override fun onStreetViewPanoramaChange(location: StreetViewPanoramaLocation) {
+    override fun onStreetViewPanoramaChange(location: StreetViewPanoramaLocation?) {
         if (viewReadyResult != null) {
             val hasInitLocation = initOptions?.let { it1 ->
                 it1.panoramaId != null || it1.position != null
@@ -624,42 +625,37 @@ class FlutterGoogleStreetView(
                 viewReadyResult = null
             }
         }
-        val arg = location?.let {
-            Convert.streetViewPanoramaLocationToJson(
-                it
-            )
-        } ?: mutableMapOf<String, Any>().apply {
-            val errorMsg = if (lastMoveToPos != null)
-                "Oops..., no valid panorama found with position:${lastMoveToPos!!.latitude}, ${lastMoveToPos!!.longitude}, try to change `position`, `radius` or `source`."
-            else if (lastMoveToPanoId != null)
-                "Oops..., no valid panorama found with panoId:$lastMoveToPanoId, try to change `panoId`."
-            else "Oops..., no valid panorama found."
-            put("error", errorMsg)
-        }
+        val arg = Convert.streetViewPanoramaChangeToJson(
+            location,
+            lastMoveToPos,
+            lastMoveToPanoId
+        )
         methodChannel.invokeMethod(
             "pano#onChange", arg
         )
     }
 
-    override fun onStreetViewPanoramaClick(orientation: StreetViewPanoramaOrientation) {
+    override fun onStreetViewPanoramaClick(orientation: StreetViewPanoramaOrientation?) {
+        orientation ?: return
         methodChannel.invokeMethod(
             "pano#onClick", Convert.streetViewPanoramaOrientationToJson(
                 orientation
             ).apply {
                 streetViewPanorama?.orientationToPoint(orientation)?.let {
-                    putAll(Convert.pointToJson(it)!!)
+                    Convert.pointToJson(it)?.let(::putAll)
                 }
             }
         )
     }
 
-    override fun onStreetViewPanoramaLongClick(orientation: StreetViewPanoramaOrientation) {
+    override fun onStreetViewPanoramaLongClick(orientation: StreetViewPanoramaOrientation?) {
+        orientation ?: return
         methodChannel.invokeMethod(
             "pano#onLongClick", Convert.streetViewPanoramaOrientationToJson(
                 orientation
             ).apply {
                 streetViewPanorama?.orientationToPoint(orientation)?.let {
-                    putAll(Convert.pointToJson(it)!!)
+                    Convert.pointToJson(it)?.let(::putAll)
                 }
             }
         )
